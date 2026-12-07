@@ -14,12 +14,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -44,12 +52,19 @@ fun Card(
     )
 }
 
-/** A badge: a deadline, a status, a count. */
+/**
+ * A badge: a deadline, a status, a count.
+ *
+ * It never wraps. "26 days late" broken across two lines reads as two half-thoughts, and a badge
+ * is meant to be taken in at a glance; the text beside it gives way instead.
+ */
 @Composable
 fun Pill(text: String, back: Color, ink: Color, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = Type.Pill.copy(color = ink),
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier
             .background(back, RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -58,10 +73,21 @@ fun Pill(text: String, back: Color, ink: Color, modifier: Modifier = Modifier) {
 
 /** A progress rail. [fraction] is clamped, so a bad number cannot draw outside the bar. */
 @Composable
-fun Bar(fraction: Float, modifier: Modifier = Modifier, colour: Color = Palette.Accent) {
+fun Bar(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    colour: Color = Palette.Accent,
+    label: String? = null,
+) {
     val shape = RoundedCornerShape(50)
     Box(
         modifier
+            .then(
+                if (label != null) Modifier.semantics {
+                    contentDescription = label
+                    progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+                } else Modifier,
+            )
             .fillMaxWidth()
             .height(10.dp)
             .background(Palette.Rail, shape),
@@ -91,12 +117,20 @@ val TOUCH_TARGET = 48.dp
  * are different numbers on purpose.
  */
 @Composable
-fun TickBox(ticked: Boolean, onTick: (() -> Unit)? = null) {
+fun TickBox(ticked: Boolean, onTick: (() -> Unit)? = null, label: String? = null) {
     val shape = RoundedCornerShape(7.dp)
     Box(
         modifier = Modifier
             .size(TOUCH_TARGET)
-            .then(if (onTick != null) Modifier.clickable(onClick = onTick) else Modifier),
+            .then(
+                if (onTick != null) {
+                    Modifier
+                        .toggleable(value = ticked, role = Role.Checkbox, onValueChange = { onTick() })
+                        .semantics { if (label != null) contentDescription = label }
+                } else {
+                    Modifier.clearAndSetSemantics { }
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -106,7 +140,15 @@ fun TickBox(ticked: Boolean, onTick: (() -> Unit)? = null) {
                 .border(2.dp, if (ticked) Palette.Ticked else Palette.Muted, shape),
             contentAlignment = Alignment.Center,
         ) {
-            if (ticked) Text("✓", style = Type.Pill.copy(color = Color.White))
+            // The glyph repeats what the checkbox state already says, so it is hidden
+            // from the accessibility tree rather than read out as "tick".
+            if (ticked) {
+                Text(
+                    "✓",
+                    style = Type.Pill.copy(color = Color.White),
+                    modifier = Modifier.clearAndSetSemantics { },
+                )
+            }
         }
     }
 }
@@ -193,7 +235,7 @@ fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, onPick:
         modifier = modifier
             .background(if (chosen) Palette.Accent else Palette.Card, shape)
             .border(1.dp, if (chosen) Palette.Accent else Palette.Line, shape)
-            .clickable(onClick = onPick)
+            .selectable(selected = chosen, role = Role.RadioButton, onClick = onPick)
             .heightIn(min = TOUCH_TARGET)
             .padding(horizontal = 10.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,

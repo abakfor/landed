@@ -38,7 +38,10 @@ fun JourneyScreen(model: AppModel, journey: Journey) {
         Text("${journey.route.label.uppercase()} · ${journey.country.uppercase()}", style = Type.Eyebrow)
         Text(journey.headline(model.today), style = Type.Display)
         Text("$done of ${journey.steps.size} steps done · tap a box to tick it", style = Type.Small)
-        Bar(done.toFloat() / journey.steps.size)
+        Bar(
+            done.toFloat() / journey.steps.size,
+            label = "$done of ${journey.steps.size} steps done",
+        )
 
         Spacer(Modifier.height(6.dp))
         Text("Up next", style = Type.Section)
@@ -92,8 +95,8 @@ private fun StepCard(view: StepView, onTick: () -> Unit, onOpen: () -> Unit) {
     val (back, ink) = badgeColours(view.state)
     Card(onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TickBox(view.done, onTick)
-            Column(Modifier.fillMaxWidth(0.66f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            TickBox(view.done, onTick, label = view.step.title)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     view.step.title,
                     style = Type.Strong.copy(
@@ -102,7 +105,6 @@ private fun StepCard(view: StepView, onTick: () -> Unit, onOpen: () -> Unit) {
                 )
                 Text(view.step.summary, style = Type.Small)
             }
-            Spacer(Modifier.fillMaxWidth(0.02f))
             Pill(view.badge, back, ink)
         }
     }

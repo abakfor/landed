@@ -47,7 +47,12 @@ private fun LadderPage(model: AppModel) {
                 },
                 style = Type.Small,
             )
-            Bar(status.rankProgress)
+            Bar(
+                status.rankProgress,
+                label = status.nextRank
+                    ?.let { "${status.points} points, ${status.pointsToNext} to ${it.label}" }
+                    ?: "${status.points} points, every title earned",
+            )
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Stat("${status.doneThisWeek}/${status.weeklyGoal}", "This week")
