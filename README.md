@@ -123,13 +123,71 @@ built on did not have.
 
 ## Running it
 
+**You need:** JDK 21 and nothing else. The Gradle wrapper fetches Gradle 9.9.3 and the Kotlin
+toolchain on the first run, so the first build takes a few minutes and every later one is seconds.
+If `java -version` does not say 21, point `JAVA_HOME` at a JDK 21 before you start.
+
+```bash
+git clone https://github.com/abakfor/landed.git
+cd landed
 ```
-./gradlew :composeApp:run                               # desktop
-./gradlew :composeApp:wasmJsBrowserDevelopmentRun       # browser
-./gradlew :composeApp:jvmTest                           # 72 tests
+
+**Desktop (JVM)** — opens a window sized like a phone, because that is what this is:
+
+```bash
+./gradlew :composeApp:run
+```
+
+**Browser (Kotlin/Wasm)** — builds the Wasm binary and serves it; open the address it prints,
+normally `http://localhost:8080`. Use a browser with WasmGC: Chrome 119+, Edge 119+, or Firefox
+120+ with `javascript.options.wasm_gc` enabled.
+
+```bash
+./gradlew :composeApp:wasmJsBrowserDevelopmentRun
+```
+
+**The tests** — 72 of them, over the rules, with no clock and no storage involved:
+
+```bash
+./gradlew :composeApp:jvmTest
+```
+
+**A production browser bundle**, if you would rather serve it yourself:
+
+```bash
+./gradlew :composeApp:wasmJsBrowserDistribution
+cd composeApp/build/dist/wasmJs/productionExecutable && python3 -m http.server 8099
 ```
 
 Kotlin 2.5.0 · Compose Multiplatform 1.13.0 · Gradle 9.9.3 · JDK 21.
+
+### Trying the key features in about three minutes
+
+The app starts empty and asks you two questions. Everything below works offline, and nothing you
+type leaves the machine.
+
+1. **First run** — choose **Student**, then **About two weeks ago**. You land on Day 13 of a plan
+   whose deadlines are counted from that date.
+2. **Journey** — *Up next* shows the eVisa account 26 days late and enrolment 7 days late. Tap the
+   **card** (not the tick box) to open a step: why it matters, what you need, numbered how-to, and
+   the gov.uk page it came from. Tap a **tick box** to mark a step done; the stage rings above fill
+   as you go.
+3. **Hellos** — open *Say thank you and smile at a cashier*. Write an if-then plan, rate **2 Bad**
+   before, **4 Good** after, add a note, and press **I did it**. You get `+15 points — You expected
+   Bad, it was Good.` Do one more challenge and **level 2 unlocks**. The ladder then shows your
+   fear measured against reality.
+4. **Letters** — press **Try a sample**, then **Explain this letter**. A council tax bill comes
+   back in plain words, with the deadline, the amounts, what to do, and a button to the step in
+   your plan it belongs to. Paste any official letter of your own; it is read the same way.
+5. **Ask** — press *What should I do next?* The answer is built from **your** plan, not from a
+   canned reply. Then type something in your own words — *"I need a surgery near me"*, or
+   *"where is my share code"* — to see the synonym table and BM25 ranking at work.
+6. **Me** — switch the route to **Worker** and go back to Journey. The plan changes: the CAS and
+   enrolment are gone, a right-to-work check and payroll have taken their place, and council tax
+   is the version without the student exemption.
+
+To start again from nothing, use **Me → Start over**, or delete `~/.landed` on a desktop, or clear
+the site's `localStorage` in a browser.
 
 ## Layout
 
@@ -148,3 +206,7 @@ composeApp/src/
 
 Built to a written product document, by somebody who made this move themselves, for the
 KotlinConf 2027 Kotlin Multiplatform contest.
+
+## Licence
+
+Apache 2.0 — see [LICENSE](LICENSE).
