@@ -78,7 +78,12 @@ class AppModel(private val store: Store = Store()) {
         closeChallenge()
     }
 
-    fun setArrival(daysAgo: Int) = commit(saved.copy(arrivalEpochDay = today.toEpochDay() - daysAgo))
+    fun setArrival(daysAgo: Int) = commit(
+        saved.copy(
+            arrivalEpochDay = today.toEpochDay() - daysAgo,
+            journey = saved.journey.copy(ticked = saved.journey.ticked + Journey.ASSUMED_ON_ARRIVAL),
+        ),
+    )
 
     fun toggleStep(id: String) = commit(saved.copy(journey = saved.journey.toggle(id)))
 

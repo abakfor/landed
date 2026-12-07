@@ -31,17 +31,45 @@ class JourneyTest {
     }
 
     @Test
-    fun a_missed_step_counts_the_days_it_is_late() {
-        // bank is due 12 days after arrival, so on day 15 it is two days late.
-        val view = journey.view(journey.step("bank")!!, today(15), emptySet())
+    fun a_missed_deadline_counts_the_days_it_is_late() {
+        // Enrolling is a real deadline, due 5 days after arrival: on day 8 it is two days late.
+        val view = journey.view(journey.step("enrol")!!, today(8), emptySet())
         assertEquals(DueState.LATE, view.state)
         assertEquals("2 days late", view.badge)
     }
 
     @Test
     fun one_day_late_is_singular() {
-        val view = journey.view(journey.step("bank")!!, today(14), emptySet())
-        assertEquals("1 day late", view.badge)
+        assertEquals("1 day late", journey.view(journey.step("enrol")!!, today(7), emptySet()).badge)
+    }
+
+    @Test
+    fun a_suggestion_that_has_drifted_past_its_day_is_not_called_late() {
+        // Opening a bank account is the app's own suggestion, not somebody else's deadline.
+        val view = journey.view(journey.step("bank")!!, today(20), emptySet())
+        assertFalse(journey.step("bank")!!.hard)
+        assertEquals(DueState.OPEN, view.state)
+        assertEquals("when you can", view.badge)
+    }
+
+    @Test
+    fun a_real_deadline_outranks_a_drifted_suggestion_in_up_next() {
+        // Day 20: the bank suggestion and the enrolment deadline have both gone by.
+        val next = journey.upNext(today(20), Journey.ASSUMED_ON_ARRIVAL, limit = 6)
+        val enrolAt = next.indexOfFirst { it.step.id == "enrol" }
+        val bankAt = next.indexOfFirst { it.step.id == "bank" }
+        assertTrue(enrolAt >= 0 && bankAt >= 0)
+        assertTrue(enrolAt < bankAt, "a passed deadline must come above a passed suggestion")
+    }
+
+    @Test
+    fun arriving_ticks_only_what_arriving_proves() {
+        assertEquals(setOf("cas", "tb", "docs"), Journey.ASSUMED_ON_ARRIVAL)
+        // The eVisa account is deliberately not assumed: plenty of people land without one.
+        assertFalse("evisa" in Journey.ASSUMED_ON_ARRIVAL)
+        Journey.ASSUMED_ON_ARRIVAL.forEach { id ->
+            assertTrue(journey.step(id) != null, "assumed step is missing: $id")
+        }
     }
 
     @Test
@@ -71,8 +99,8 @@ class JourneyTest {
     fun up_next_puts_the_latest_first_and_leaves_out_what_is_done() {
         val next = journey.upNext(today(15), setOf("bank"), limit = 3)
         assertFalse(next.any { it.step.id == "bank" })
-        // The pre-flight steps are long overdue by day 15, so they lead.
-        assertTrue(next.first().state == DueState.LATE)
+        // Pre-flight deadlines are long gone by day 15, so they lead.
+        assertTrue(next.all { it.state == DueState.LATE })
         assertEquals(3, next.size)
         val days = next.mapNotNull { it.due?.toEpochDay() }
         assertEquals(days.sorted(), days)
