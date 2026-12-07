@@ -221,10 +221,13 @@ private fun ChallengePage(model: AppModel, challengeId: String) {
                 )
                 Spacer(Modifier.height(4.dp))
                 PrimaryButton("I did it", enabled = model.canFinish) { model.finishChallenge() }
-                Text(
-                    "Both ratings are needed. Comparing the fear with what happened is the whole point.",
-                    style = Type.Small,
-                )
+                if (!model.canFinish) {
+                    Text(
+                        "Both ratings are needed. Comparing the fear with what happened is the " +
+                            "whole point.",
+                        style = Type.Small,
+                    )
+                }
             }
         }
     }

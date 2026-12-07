@@ -206,10 +206,17 @@ class AppModel(private val store: Store = Store()) {
     /** The line under the reward: what the points were for. */
     fun rewardLine(): String {
         val challenge = openChallenge?.let { Ladder.challenge(it) } ?: return ""
-        val parts = mutableListOf("level ${challenge.level}")
-        if (challenge.monthly) parts += "monthly challenge"
-        if (note.isNotBlank()) parts += "a note"
-        return "For " + parts.joinToString(", ") + ". " + (hellos.surpriseAdvice() ?: "")
+        val parts = mutableListOf(
+            "${challenge.level * Challenge.POINTS_PER_LEVEL} for a level ${challenge.level} hello",
+        )
+        if (challenge.monthly) parts += "${Challenge.MONTHLY_BONUS} for a monthly one"
+        if (note.isNotBlank()) parts += "${Challenge.NOTE_BONUS} for writing it down"
+        val sum = when (parts.size) {
+            1 -> parts.first()
+            2 -> parts.joinToString(" and ")
+            else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last()
+        }
+        return sum.replaceFirstChar { it.uppercase() } + ". " + (hellos.surpriseAdvice() ?: "")
     }
 
     // Letter Lens ------------------------------------------------------------
