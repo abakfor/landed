@@ -11,6 +11,15 @@ were cashiers. The advice for this is "put yourself out there", which is not adv
 
 Landed keeps both lists in one app, on a laptop and in a browser — one Kotlin codebase for both.
 
+| | | |
+|---|---|---|
+| ![The journey](docs/journey.jpg) | ![A step](docs/step.jpg) | ![The ladder](docs/hellos.jpg) |
+| **Journey** — your paperwork, pinned to the day you landed | **A step** — why it matters, what you need, how to do it, the official page | **Hellos** — five levels, and the points that come with them |
+| ![A challenge](docs/challenge.jpg) | ![Letter Lens](docs/letter.jpg) | ![Ask](docs/ask.jpg) |
+| **A challenge** — an if-then plan, and the two ratings | **Letter Lens** — a council tax bill, read offline | **Ask** — answered out of your own plan |
+
+Screenshots are of the browser build, running in Chrome.
+
 ## The five tabs
 
 | | |
