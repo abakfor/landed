@@ -163,3 +163,24 @@ fun RatingRow(labels: List<String>, chosen: Int?, onPick: (Int) -> Unit) {
         }
     }
 }
+
+/** A choice among a few: the route, the weekly goal. Chosen is filled, the rest are outlines. */
+@Composable
+fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, onPick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier
+            .background(if (chosen) Palette.Accent else Palette.Card, shape)
+            .border(1.dp, if (chosen) Palette.Accent else Palette.Line, shape)
+            .clickable(onClick = onPick)
+            .heightIn(min = 46.dp)
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = Type.Strong.copy(color = if (chosen) Color.White else Palette.Ink),
+            textAlign = TextAlign.Center,
+        )
+    }
+}

@@ -4,6 +4,7 @@ import landed.model.CalendarDay
 import landed.model.DueState
 import landed.model.Journey
 import landed.model.JourneyProgress
+import landed.model.Route
 import landed.model.Stage
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,13 +14,21 @@ import kotlin.test.assertTrue
 class JourneyTest {
 
     private val arrival = CalendarDay(2026, 11, 26)
-    private val journey = Journey.studentUk(arrival)
+    private val journey = Journey.forRoute(Route.STUDENT, arrival)
+    private val worker = Journey.forRoute(Route.WORKER, arrival)
     private fun today(day: Int) = arrival.plusDays(day - 1)
 
     @Test
     fun the_header_counts_the_day_you_are_on_not_the_days_since() {
         assertEquals(1, journey.dayInCountry(arrival))
         assertEquals(12, journey.dayInCountry(today(12)))
+    }
+
+    @Test
+    fun before_you_land_the_header_counts_down_instead_of_up() {
+        val future = Journey.forRoute(Route.STUDENT, CalendarDay(2026, 12, 21))
+        assertEquals("14 days until you land", future.headline(CalendarDay(2026, 12, 7)))
+        assertEquals("Day 1 in the United Kingdom", future.headline(CalendarDay(2026, 12, 21)))
     }
 
     @Test
@@ -55,7 +64,7 @@ class JourneyTest {
     @Test
     fun a_real_deadline_outranks_a_drifted_suggestion_in_up_next() {
         // Day 20: the bank suggestion and the enrolment deadline have both gone by.
-        val next = journey.upNext(today(20), Journey.ASSUMED_ON_ARRIVAL, limit = 6)
+        val next = journey.upNext(today(20), Journey.ASSUMED_ON_ARRIVAL, limit = 8)
         val enrolAt = next.indexOfFirst { it.step.id == "enrol" }
         val bankAt = next.indexOfFirst { it.step.id == "bank" }
         assertTrue(enrolAt >= 0 && bankAt >= 0)
@@ -64,11 +73,11 @@ class JourneyTest {
 
     @Test
     fun arriving_ticks_only_what_arriving_proves() {
-        assertEquals(setOf("cas", "tb", "docs"), Journey.ASSUMED_ON_ARRIVAL)
         // The eVisa account is deliberately not assumed: plenty of people land without one.
         assertFalse("evisa" in Journey.ASSUMED_ON_ARRIVAL)
+        val everyStep = (journey.steps + worker.steps).map { it.id }.toSet()
         Journey.ASSUMED_ON_ARRIVAL.forEach { id ->
-            assertTrue(journey.step(id) != null, "assumed step is missing: $id")
+            assertTrue(id in everyStep, "assumed step is missing from both routes: $id")
         }
     }
 
@@ -112,7 +121,7 @@ class JourneyTest {
         val progress = journey.progress(ticked).associateBy { it.stage }
         assertTrue(progress.getValue(Stage.BEFORE_YOU_FLY).complete)
         assertEquals(1, progress.getValue(Stage.FIRST_DAYS).done)
-        assertEquals(2, progress.getValue(Stage.FIRST_DAYS).total)
+        assertEquals(3, progress.getValue(Stage.FIRST_DAYS).total)
         assertFalse(progress.getValue(Stage.FIRST_MONTH).started)
         assertEquals(5, journey.doneCount(ticked))
     }
@@ -125,11 +134,50 @@ class JourneyTest {
     }
 
     @Test
+    fun each_route_is_shown_only_its_own_paperwork() {
+        val studentIds = journey.steps.map { it.id }
+        val workerIds = worker.steps.map { it.id }
+
+        assertTrue("cas" in studentIds, "a student needs their CAS")
+        assertFalse("cas" in workerIds, "a worker has no CAS")
+        assertTrue("right_to_work" in workerIds, "a worker needs a right-to-work check")
+        assertFalse("right_to_work" in studentIds)
+        assertTrue("enrol" in studentIds && "enrol" !in workerIds)
+        assertTrue("payroll" in workerIds && "payroll" !in studentIds)
+
+        // Council tax is written twice, because the exemption only applies to one of them.
+        assertTrue("ctax" in studentIds && "ctax_worker" in workerIds)
+        assertFalse("ctax_worker" in studentIds)
+
+        // And the paperwork that has nothing to do with why you came is on both.
+        listOf("evisa", "tb", "docs", "sim", "bank", "gp", "brp", "ni", "dentist", "renew")
+            .forEach {
+                assertTrue(it in studentIds && it in workerIds, "$it should be on both routes")
+            }
+    }
+
+    @Test
     fun the_shipped_plan_has_every_stage_and_no_duplicate_ids() {
+        assertEquals(21, Journey.UNITED_KINGDOM.size)
         assertEquals(16, journey.steps.size)
-        assertEquals(journey.steps.size, journey.steps.map { it.id }.distinct().size)
+        assertEquals(16, worker.steps.size)
+        assertEquals(
+            Journey.UNITED_KINGDOM.size,
+            Journey.UNITED_KINGDOM.map { it.id }.distinct().size,
+        )
         Stage.entries.forEach { stage ->
-            assertTrue(journey.steps.any { it.stage == stage }, "no steps in $stage")
+            assertTrue(journey.steps.any { it.stage == stage }, "no student steps in $stage")
+            assertTrue(worker.steps.any { it.stage == stage }, "no worker steps in $stage")
+        }
+    }
+
+    @Test
+    fun every_step_can_answer_why_it_matters_and_how_to_do_it() {
+        Journey.UNITED_KINGDOM.forEach { step ->
+            assertTrue(step.why.isNotBlank(), "${step.id} does not say why it matters")
+            assertTrue(step.howTo.isNotEmpty(), "${step.id} does not say how to do it")
+            assertTrue(step.source.startsWith("https://"), "${step.id} has no official link")
+            assertTrue(step.sourceName.isNotBlank(), "${step.id} does not name its source")
         }
     }
 }

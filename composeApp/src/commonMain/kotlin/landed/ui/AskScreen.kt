@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,8 +30,8 @@ fun AskScreen(model: AppModel) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Ask Landed", style = Type.Heading)
         Text(
-            "Answers from the guide inside the app. No network, and no guessing: a question it " +
-                "cannot answer is told so.",
+            "A search over the guide inside the app. It works with no signal, it answers from " +
+                "your own plan where it can, and when it does not know it says so.",
             style = Type.Small,
         )
 
@@ -64,6 +63,13 @@ fun AskScreen(model: AppModel) {
             }
             Card {
                 Text(reply.answer, style = Type.Body)
+                reply.fromYourPlan?.let {
+                    Spacer(Modifier.height(2.dp))
+                    Text(it, style = Type.Strong.copy(color = Palette.Accent))
+                }
+            }
+            model.replyStep()?.let { step ->
+                PrimaryButton("Open ${step.title}") { model.openStepFromAsk(step.id) }
             }
             Text(
                 if (reply.matched) "From the guide in this app · works offline"

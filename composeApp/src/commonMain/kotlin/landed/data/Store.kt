@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import landed.model.HellosLog
 import landed.model.JourneyProgress
+import landed.model.Route
 
 /**
  * What the app remembers, and the whole of it.
@@ -13,6 +14,7 @@ import landed.model.JourneyProgress
  */
 @Serializable
 data class Saved(
+    val route: Route? = null,
     val arrivalEpochDay: Long? = null,
     val journey: JourneyProgress = JourneyProgress(),
     val hellos: HellosLog = HellosLog(),

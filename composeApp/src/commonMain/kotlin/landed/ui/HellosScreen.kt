@@ -1,7 +1,6 @@
 package landed.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,15 +9,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import landed.AppModel
 import landed.model.Challenge
@@ -51,9 +50,15 @@ private fun LadderPage(model: AppModel) {
             Bar(status.rankProgress)
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Stat("${status.doneThisWeek}/${Ladder.WEEKLY_GOAL}", "This week")
+                Stat("${status.doneThisWeek}/${status.weeklyGoal}", "This week")
                 Stat("${status.streakWeeks}", "Week streak")
                 Stat("${status.total}", "All hellos")
+            }
+            if (status.streakIsOnItsLastLife) {
+                Text(
+                    "Nothing this week yet. Miss one week and your streak survives — miss two and it starts again.",
+                    style = Type.Small,
+                )
             }
         }
 
@@ -61,6 +66,19 @@ private fun LadderPage(model: AppModel) {
             Card(background = Palette.Insight) {
                 Text("Your fear vs reality", style = Type.Strong.copy(color = Palette.InsightInk))
                 Text(sentence, style = Type.Body.copy(color = Palette.InsightInk))
+                status.surpriseAdvice()?.let {
+                    Text(it, style = Type.Small.copy(color = Palette.InsightInk))
+                }
+            }
+        }
+
+        if (status.total == 0) {
+            status.suggestion()?.let { first ->
+                Card(onClick = { model.open(first.id) }) {
+                    Text("Start here", style = Type.Strong.copy(color = Palette.Accent))
+                    Text(first.title, style = Type.Body)
+                    Text(first.tiny, style = Type.Small)
+                }
             }
         }
 
@@ -69,14 +87,21 @@ private fun LadderPage(model: AppModel) {
             Spacer(Modifier.height(4.dp))
             Text("Level ${level.number} · ${level.name}", style = Type.Section)
             Text(
-                if (unlocked) level.note
-                else "Locked. Do ${Ladder.TO_UNLOCK_NEXT} on level ${level.number - 1} to open it.",
+                if (unlocked) level.note else status.lockedReason(level.number),
                 style = Type.Small,
             )
             level.challenges.forEach { challenge ->
                 ChallengeRow(challenge, status, unlocked) { model.open(challenge.id) }
             }
         }
+
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Hellos is for everyday shyness, not a treatment for social anxiety. If the fear is " +
+                "big, a GP or your university wellbeing service is the right place, and asking " +
+                "them is itself a hello.",
+            style = Type.Small,
+        )
     }
 }
 
@@ -108,15 +133,15 @@ private fun ChallengeRow(
                     .background(if (done) Palette.Ticked else Palette.CalmBack, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (done) "✓" else if (unlocked) "" else "·", style = Type.Pill.copy(color = Color.White))
+                Text(if (done) "✓" else "", style = Type.Pill.copy(color = Color.White))
             }
             Column(Modifier.fillMaxWidth(0.7f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(challenge.title, style = Type.Strong)
                 Text(
                     when {
                         !unlocked -> "Locked"
-                        challenge.boss && times > 0 -> "Monthly challenge · done $times times"
-                        challenge.boss -> "Monthly challenge · ${challenge.tiny}"
+                        challenge.monthly && times > 0 -> "Monthly challenge · done $times times"
+                        challenge.monthly -> "Monthly challenge · ${challenge.tiny}"
                         times > 1 -> "Done $times times · ${challenge.tiny}"
                         else -> challenge.tiny
                     },
@@ -146,22 +171,13 @@ private fun ChallengePage(model: AppModel, challengeId: String) {
 
         if (earned != null) {
             Card {
-                Text(
-                    if (earned > 0) "+$earned points" else "Logged again",
-                    style = Type.Display.copy(color = Palette.Accent),
-                )
+                Text("+$earned points", style = Type.Display.copy(color = Palette.Accent))
                 Text(
                     "You expected ${Hello.label(model.expected ?: 3)}, it was " +
-                        "${Hello.label(model.actual ?: 3)}. Every hello makes the next one cheaper.",
+                        "${Hello.label(model.actual ?: 3)}.",
                     style = Type.Body,
                 )
-                if (earned == 0) {
-                    Text(
-                        "No points this time: those land once per challenge. The hello still counts " +
-                            "towards your week and your streak.",
-                        style = Type.Small,
-                    )
-                }
+                Text(model.rewardLine(), style = Type.Small)
                 Spacer(Modifier.height(4.dp))
                 PrimaryButton("Back to the ladder") { model.closeChallenge() }
             }
@@ -172,12 +188,37 @@ private fun ChallengePage(model: AppModel, challengeId: String) {
                 Text(challenge.tip, style = Type.Small)
             }
             Card {
+                Text("My plan", style = Type.Strong)
+                Text("If … then … — naming the moment is most of the work.", style = Type.Small)
+                OutlinedTextField(
+                    value = model.plan,
+                    onValueChange = { model.writePlan(it) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                    placeholder = {
+                        Text(
+                            "If I see the cashier at the shop tonight, then I will say thanks and smile.",
+                            style = Type.Small,
+                        )
+                    },
+                    textStyle = Type.Body,
+                )
+            }
+            Card {
                 Text("Before: how do you think it will go?", style = Type.Strong)
                 RatingRow(Hello.RATING_LABELS, model.expected) { model.rateExpected(it) }
             }
             Card {
                 Text("After: how did it actually go?", style = Type.Strong)
                 RatingRow(Hello.RATING_LABELS, model.actual) { model.rateActual(it) }
+                Spacer(Modifier.height(4.dp))
+                Text("A note, if you want one (+5)", style = Type.Small)
+                OutlinedTextField(
+                    value = model.note,
+                    onValueChange = { model.writeNote(it) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                    placeholder = { Text("What actually happened?", style = Type.Small) },
+                    textStyle = Type.Body,
+                )
                 Spacer(Modifier.height(4.dp))
                 PrimaryButton("I did it", enabled = model.canFinish) { model.finishChallenge() }
                 Text(
