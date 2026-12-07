@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -35,6 +36,7 @@ import landed.ui.LetterScreen
 import landed.ui.MeScreen
 import landed.ui.Palette
 import landed.ui.QuietButton
+import landed.ui.TOUCH_TARGET
 import landed.ui.Type
 
 /**
@@ -145,10 +147,11 @@ private fun BottomBar(model: AppModel) {
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .heightIn(min = TOUCH_TARGET)
                     .clickable { model.go(tab) }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
             ) {
                 Box(
                     Modifier

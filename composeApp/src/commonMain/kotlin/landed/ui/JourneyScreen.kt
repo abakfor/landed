@@ -92,7 +92,7 @@ private fun StepCard(view: StepView, onTick: () -> Unit, onOpen: () -> Unit) {
     val (back, ink) = badgeColours(view.state)
     Card(onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.clickable(onClick = onTick)) { TickBox(view.done) }
+            TickBox(view.done, onTick)
             Column(Modifier.fillMaxWidth(0.66f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     view.step.title,

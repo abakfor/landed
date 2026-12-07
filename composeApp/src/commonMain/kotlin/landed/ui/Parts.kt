@@ -75,18 +75,39 @@ fun Bar(fraction: Float, modifier: Modifier = Modifier, colour: Color = Palette.
     }
 }
 
-/** The tick box on a journey step. */
+/**
+ * The smallest thing a finger should have to hit.
+ *
+ * 48dp: Android's floor, and above iOS's 44pt, so one number serves every target this app has.
+ */
+val TOUCH_TARGET = 48.dp
+
+/**
+ * The tick box on a journey step.
+ *
+ * The box people see is 24dp, which is the right size next to a line of text. The box people can
+ * hit is [TOUCH_TARGET], because this is the control the whole Journey tab turns on and it is
+ * pressed with a thumb, often one-handed, often on a bus. The visual size and the tappable size
+ * are different numbers on purpose.
+ */
 @Composable
-fun TickBox(ticked: Boolean) {
+fun TickBox(ticked: Boolean, onTick: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(7.dp)
     Box(
         modifier = Modifier
-            .size(24.dp)
-            .background(if (ticked) Palette.Ticked else Color.Transparent, shape)
-            .border(2.dp, if (ticked) Palette.Ticked else Palette.Muted, shape),
+            .size(TOUCH_TARGET)
+            .then(if (onTick != null) Modifier.clickable(onClick = onTick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        if (ticked) Text("✓", style = Type.Pill.copy(color = Color.White))
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .background(if (ticked) Palette.Ticked else Color.Transparent, shape)
+                .border(2.dp, if (ticked) Palette.Ticked else Palette.Muted, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (ticked) Text("✓", style = Type.Pill.copy(color = Color.White))
+        }
     }
 }
 
@@ -102,7 +123,7 @@ fun PrimaryButton(
         modifier = modifier
             .background(if (enabled) Palette.Accent else Palette.Accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .heightIn(min = 48.dp)
+            .heightIn(min = TOUCH_TARGET)
             .padding(horizontal = 18.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -118,7 +139,7 @@ fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit
             .background(Palette.Card, RoundedCornerShape(12.dp))
             .border(1.dp, Palette.Line, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .heightIn(min = 48.dp)
+            .heightIn(min = TOUCH_TARGET)
             .padding(horizontal = 16.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -173,7 +194,7 @@ fun Choice(text: String, chosen: Boolean, modifier: Modifier = Modifier, onPick:
             .background(if (chosen) Palette.Accent else Palette.Card, shape)
             .border(1.dp, if (chosen) Palette.Accent else Palette.Line, shape)
             .clickable(onClick = onPick)
-            .heightIn(min = 46.dp)
+            .heightIn(min = TOUCH_TARGET)
             .padding(horizontal = 10.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
